@@ -1,9 +1,9 @@
 # 由 crawler/update_rules.py 自动生成, 请勿手动编辑
-# 生成时间: 2026-11-29 13:04:28 UTC
+# 生成时间: 2026-11-30 15:01:48 UTC
 
 # Microsoft 365 其余组件：登录 / Exchange（服务区域: Common, Exchange, SharePoint；已剔除 OneDrive/SharePoint：onedrive.com, sharepoint.com, sharepointonline.com）
 # 建议策略: DIRECT
-# 域名 140 条 / IPv4 0 段 / IPv6 0 段
+# 域名 139 条 / IPv4 0 段 / IPv6 0 段
 
 DOMAIN-SUFFIX,aadrm.com
 DOMAIN-SUFFIX,account.activedirectory.windowsazure.com
@@ -23,7 +23,6 @@ DOMAIN-SUFFIX,appex.bing.com
 DOMAIN-SUFFIX,appsforoffice.microsoft.com
 DOMAIN-SUFFIX,aria.microsoft.com
 DOMAIN-SUFFIX,assets-yammer.com
-DOMAIN-SUFFIX,auth.gfx.ms
 DOMAIN-SUFFIX,auth.microsoft.com
 DOMAIN-SUFFIX,autologon.microsoftazuread-sso.com
 DOMAIN-SUFFIX,azure-apim.net

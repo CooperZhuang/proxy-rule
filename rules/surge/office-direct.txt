@@ -20,7 +20,6 @@ DOMAIN-SUFFIX,appex.bing.com,DIRECT
 DOMAIN-SUFFIX,appsforoffice.microsoft.com,DIRECT
 DOMAIN-SUFFIX,aria.microsoft.com,DIRECT
 DOMAIN-SUFFIX,assets-yammer.com,DIRECT
-DOMAIN-SUFFIX,auth.gfx.ms,DIRECT
 DOMAIN-SUFFIX,auth.microsoft.com,DIRECT
 DOMAIN-SUFFIX,autologon.microsoftazuread-sso.com,DIRECT
 DOMAIN-SUFFIX,azure-apim.net,DIRECT
