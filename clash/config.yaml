@@ -119,6 +119,28 @@ FilterSG: &FilterSG '^(?=.*((?i)🇸🇬|新加坡|狮|(\b(SG|SGP|Singapore)(\d+
 
 # 策略组（恢复原 default.yaml 完整结构；地区组采用 iKeLee 增强筛选）
 proxy-groups:
+  - name: 🧹 HKT
+    type: fallback
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    use:
+      - ccsub
+    filter: (?i)(HKT)
+  - name: 🧹 HiNet
+    type: fallback
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    use:
+      - ccsub
+    filter: (?i)(HiNet)
+  - name: 🧹 干净出口
+    type: fallback
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    proxies:
+      - 🧹 HKT
+      - 🧹 HiNet
+      - ♻️ 自动选择
   - name: 🖱️ 手动选择
     type: select
     include-all-providers: true
@@ -508,6 +530,11 @@ rule-providers:
 
 # 规则指向
 rules:
+  - DOMAIN-SUFFIX,staticdelivery.nexusmods.com,🐟 兜底
+  - DOMAIN-SUFFIX,images.nexusmods.com,🐟 兜底
+  - DOMAIN-SUFFIX,static.nexusmods.com,🐟 兜底
+  - DOMAIN,api.nexusmods.com,🐟 兜底
+  - DOMAIN-SUFFIX,nexusmods.com,🧹 干净出口
   # ========== AI 域名优先：避免被 stream / microsoft / Google 类规则集抢先 ==========
   - DOMAIN-SUFFIX,gemini.google.com,🤖 AI
   - DOMAIN-SUFFIX,aistudio.google.com,🤖 AI
