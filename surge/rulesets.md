@@ -17,7 +17,7 @@
 | # | Loon tag | 原 policy | Surge 源 URL | 验证证据 | 备注 |
 |---|---|---|---|---|---|
 | 1 | ASN.China.list | DIRECT | `https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/ASN.China.list` | 200 / 130,484 B / 5,076 条 / 首行 `IP-ASN,4134 // 中国电信骨干网` / policy 字段 0 | 全部是 `IP-ASN`；Surge 支持 IP-ASN（见下「IP-ASN 证据」），① 原样可用 |
-| 2 | proxy-rule Teams | Teams | `https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/rules/clash/teams.txt` | 200 / 928 B / 22 条 / 首行 `DOMAIN-SUFFIX,adl.windows.com` / 0 policy | 仓库自有；本机 Sukka profile 已在用同一文件（第 132 行），实测可加载 |
+| 2 | proxy-rule Teams | Teams | `https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/rules/clash/teams.txt` | 200 / 928 B / 22 条 / 首行 `DOMAIN-SUFFIX,adl.windows.com` / 0 policy | 仓库自有；当时本机 Sukka profile 已在用同一文件（第 132 行），实测可加载（Sukka profile 已于 2026-12-06 清理，此条为留存证据） |
 | 3 | proxy-rule Office直连 | DIRECT | `.../rules/clash/office-direct.txt` | 200 / 5,246 B / 140 条 / 首行 `DOMAIN-SUFFIX,aadrm.com` / 0 policy | 同上 |
 | 4 | proxy-rule Steam直连 | DIRECT | `.../rules/clash/steam-direct.txt` | 200 / 1,287 B / 31 条 / 首行 `DOMAIN,steamcdn-a.akamaihd.net` / 0 policy | 同上 |
 | 5 | proxy-rule 游戏CDN直连 | DIRECT | `.../rules/clash/game-cdn-direct.txt` | 200 / 351 B / 5 条 / 首行 `DOMAIN-SUFFIX,dl.delivery.mp.microsoft.com` / 0 policy | 同上 |
@@ -55,7 +55,7 @@
 | 归类 | 条目 | 依据 |
 |---|---|---|
 | ① 原 URL 本身是裸规则 | 1、8、9、10 | 取回文件 0 个 policy 字段，全是 `DOMAIN/P DOMAIN-SUFFIX/IP-CIDR/IP-ASN/USER-AGENT/AND` 行 |
-| ② 同项目/同作者提供纯规则版本 | 2–7（改用仓库 `rules/clash/*.txt`） | `rules/surge/*.txt` 内嵌策略不可用；`clash/*.txt` 是 `update_rules.py` 的源文件（`SURGE_DIR`/`LOON_DIR` 都由它生成），且本机 Sukka profile 第 132–134 行已在用 |
+| ② 同项目/同作者提供纯规则版本 | 2–7（改用仓库 `rules/clash/*.txt`） | `rules/surge/*.txt` 内嵌策略不可用；`clash/*.txt` 是 `update_rules.py` 的源文件（`SURGE_DIR`/`LOON_DIR` 都由它生成），且当时本机 Sukka profile 第 132–134 行已在用（该 profile 已于 2026-12-06 清理） |
 | ② kelee 的裸规则（镜像） | 11–30 | kelee `.lsr` 本体就是裸规则（`UpdateTime`/`RuleCount` 头注释 + 无策略列）；原站 403，取同名镜像文件 |
 | ④ 等价替代 | 无（本次未被迫替换） | bm7 原生 Surge 列表已实测可作换源方向，但**不等价**：`Apple` kelee 1,865 条 vs bm7 `rule/Surge/Apple/Apple.list` 56 条，故不采用，仅列入附录 |
 
@@ -63,7 +63,7 @@
 
 - Surge 6.11 二进制 `/Applications/Surge.app/Contents/MacOS/Surge` 内规则类型集合含 `IP-ASN`，并有显示格式串 `IP-ASN,%d`；
 - Surge 官方手册《IP Rules》原文：「There are four IP-based rule types: IP-CIDR, IP-CIDR6, GEOIP, and IP-ASN.」示例 `IP-ASN,13335,Proxy`；
-- 活体用法：本机 `Sukka Ruleset.conf` 第 172 行 `RULE-SET,https://ruleset.skk.moe/List/ip/telegram_asn.conf,...`，该文件实测含 `IP-ASN,62041` 等 6 条，profile 于 2026-11-04 14:46:51 正常加载。
+- 活体用法：当时本机 `Sukka Ruleset.conf` 第 172 行 `RULE-SET,https://ruleset.skk.moe/List/ip/telegram_asn.conf,...`，该文件实测含 `IP-ASN,62041` 等 6 条，profile 于 2026-11-04 14:46:51 正常加载（该 profile 已于 2026-12-06 随残留清理删除）。
 
 **结论：Surge 支持 IP-ASN，`ASN.China.list` 不需要换成 IP-CIDR。** 若仍要兜底，替代是 `GEOIP,CN`（Surge 内置）或 bm7 的 ChinaIPs（`rule/Surge/ChinaIPs/ChinaIPs_Resolve.list`，体积数百 KB）。
 
@@ -110,7 +110,7 @@ RULE-SET,https://raw.githubusercontent.com/IamNewHands/loon-rules/main/loon/REGI
 
 ### 建议的 policy 名改写（贴之前按下表替换，否则 Surge 会报策略不存在）
 
-本机在跑的 profile 是 `Sukka Ruleset.conf`，实际组名：
+当时本机的 profile 是 `Sukka Ruleset.conf`（2026-12-06 已清理；当前在跑的是 build.py 生成的 `Surge_Optimized.conf`），实际组名：
 
 | 清单里的名字 | 本机 profile 里对应组 |
 |---|---|
