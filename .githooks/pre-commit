@@ -1,0 +1,17 @@
+#!/bin/bash
+# 提交门禁：暂存区动了 surge 配置（模板/生成脚本/rulesets 片段）时，保证现网 profile
+# 与模板渲染一致。漂移会被 build.py 重写现网并 reload；渲染失败则拦下这次提交。
+# 其它提交（规则自动更新、文档等）直接放行，不启动 python。
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 0
+
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -qE '^surge/(profile\.template\.conf|build\.py|check_drift\.py|rulesets(\.[a-z]+)?\.inc)$'; then
+  exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "[drift-check] 未找到 python3，跳过现网一致性校验" >&2
+  exit 0
+fi
+
+exec python3 surge/check_drift.py --repair
