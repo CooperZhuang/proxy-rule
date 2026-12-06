@@ -15,7 +15,7 @@
 
 调用方:
     .githooks/pre-commit  暂存区动了 surge/ 配置时跑 --repair
-    launchd com.cooper.surge-drift-check   每天 18:20 跑 --repair --notify
+    launchd com.cooper.surge-drift-check   每天 18:20 跑 --repair --quiet（只写日志，不推送）
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -36,6 +37,10 @@ LOON_CFG = Path.home() / (
 )
 BARK = Path.home() / ".config/bark/bark.json"
 CLI_CANDIDATES = ("/opt/homebrew/bin/surge-cli", "/Applications/Surge.app/Contents/Applications/surge-cli")
+
+
+def stamp() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def surge_cli() -> str | None:
@@ -111,8 +116,7 @@ def main() -> int:
     args = ap.parse_args()
 
     def say(msg: str) -> None:
-        if not args.quiet:
-            print(msg)
+        print(f"{stamp()} {msg}") if not args.quiet else None
 
     # 非 macOS / 没装 Surge：跳过（PC 上只做仓库侧提交，不涉及现网）
     if not LIVE.exists():
@@ -129,7 +133,7 @@ def main() -> int:
     if r.returncode != 0:
         msg = (r.stdout + r.stderr).strip().splitlines()
         detail = msg[-1] if msg else f"exit={r.returncode}"
-        print(f"渲染失败: {detail}", file=sys.stderr)
+        print(f"{stamp()} 渲染失败: {detail}", file=sys.stderr)
         if args.notify:
             notify("[Surge] 渲染失败", detail[:180], "timeSensitive")
         return 1
@@ -139,10 +143,11 @@ def main() -> int:
 
     drift = diff(sections(OUT), sections(LIVE))
     if not drift:
-        say("一致：现网 profile 与模板渲染结果相同")
+        print(f"{stamp()} 一致：现网 profile 与模板渲染结果相同（未改动）")
         return 0
 
-    print(f"漂移 {len(drift)} 处：")
+    keys = {(line.split("] ", 1)[0], line.split(": ", 1)[-1].split(" = ")[0] if " = " in line else line.split(": ", 1)[-1]) for line in drift}
+    print(f"{stamp()} 漂移 {len(keys)} 个配置项（{len(drift)} 行差异）：")
     for line in drift:
         print("  " + line)
 
@@ -155,7 +160,7 @@ def main() -> int:
     if fix.returncode != 0:
         msg = (fix.stdout + fix.stderr).strip().splitlines()
         detail = msg[-1] if msg else f"exit={fix.returncode}"
-        print(f"修复失败（build.py）: {detail}", file=sys.stderr)
+        print(f"{stamp()} 修复失败（build.py）: {detail}", file=sys.stderr)
         if args.notify:
             notify("[Surge] 漂移修复失败", detail[:180], "timeSensitive")
         return 1
@@ -165,16 +170,16 @@ def main() -> int:
         rel = subprocess.run([cli, "reload"], capture_output=True, text=True, timeout=120)
         if rel.returncode != 0 or "success" not in (rel.stdout or "").lower():
             detail = (rel.stdout + rel.stderr).strip()[:180]
-            print(f"已重写现网但 reload 失败: {detail}", file=sys.stderr)
+            print(f"{stamp()} 已重写现网但 reload 失败: {detail}", file=sys.stderr)
             if args.notify:
                 notify("[Surge] profile 已重写但 reload 失败", detail, "timeSensitive")
             return 1
 
     if diff(sections(OUT), sections(LIVE)):
-        print("修复后仍有漂移，请人工检查", file=sys.stderr)
+        print(f"{stamp()} 修复后仍有漂移，请人工检查", file=sys.stderr)
         return 1
 
-    print("已修复：现网 profile 按模板重写并 reload")
+    print(f"{stamp()} 已修复：现网 profile 按模板重写并 reload")
     if args.notify:
         head = drift[0][:160] + ("…" if len(drift) > 1 else "")
         notify("[Surge] profile 漂移已自动修复", f"{len(drift)} 处，已按模板重写并 reload：{head}", "active")
