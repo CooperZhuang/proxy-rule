@@ -14,8 +14,8 @@
     1  有漂移但未修复，或渲染/校验失败
 
 调用方:
-    .githooks/pre-commit  暂存区动了 surge/ 配置时跑 --repair
-    launchd com.cooper.surge-drift-check   每天 18:20 跑 --repair --quiet（只写日志，不推送）
+    .githooks/pre-commit   提交时跑 --repair（暂存区动了 surge/ 配置才触发）
+    DSH 定时任务「Surge 巡检」每天 18:30 跑 --repair，有修复/异常才推 Bark
 """
 from __future__ import annotations
 
