@@ -4,3 +4,5 @@ __pycache__/
 # Surge 生成的本地产物（含订阅地址与 CA，不入库）
 surge/.http-api-key
 surge/out/
+
+surge/.cord-sub-url

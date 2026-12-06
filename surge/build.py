@@ -22,6 +22,7 @@ TEMPLATE = REPO / "surge" / "profile.template.conf"
 RULESETS_DOMAIN_INC = REPO / "surge" / "rulesets.domain.inc"
 RULESETS_IP_INC = REPO / "surge" / "rulesets.ip.inc"
 KEY_FILE = REPO / "surge" / ".http-api-key"
+CORD_URL_FILE = REPO / "surge" / ".cord-sub-url"
 
 LOON_CFG = Path.home() / (
     "Library/Mobile Documents/iCloud~com~ruikq~decar/Documents/Configs/default-optimized.lcf"
@@ -32,7 +33,12 @@ CORD_SURGE_PROFILE = SURGE_PROFILES / "CordCloud_Surge4.conf"
 
 def cord_sub_url(loon_url: str) -> str:
     """CordCloud 对 Surge 的订阅地址参数与 Clash 不同（c5n8=4 vs b2m4=1）。
-    优先从本机已有的 CordCloud Surge profile 的 MANAGED-CONFIG 头读取，读不到退回 Loon 里的地址。"""
+    优先读本机 surge/.cord-sub-url（gitignore，最稳），其次 CordCloud Surge profile 的
+    MANAGED-CONFIG 头，都读不到才退回 Loon 里的地址（那是 Loon 口味，Cord 组会失效）。"""
+    if CORD_URL_FILE.exists():
+        url = CORD_URL_FILE.read_text(encoding="utf-8").strip()
+        if url.startswith("http"):
+            return url
     if CORD_SURGE_PROFILE.exists():
         for line in CORD_SURGE_PROFILE.read_text(encoding="utf-8").splitlines():
             if line.startswith("#!MANAGED-CONFIG "):
