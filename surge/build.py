@@ -22,30 +22,11 @@ TEMPLATE = REPO / "surge" / "profile.template.conf"
 RULESETS_DOMAIN_INC = REPO / "surge" / "rulesets.domain.inc"
 RULESETS_IP_INC = REPO / "surge" / "rulesets.ip.inc"
 KEY_FILE = REPO / "surge" / ".http-api-key"
-CORD_URL_FILE = REPO / "surge" / ".cord-sub-url"
 
 LOON_CFG = Path.home() / (
     "Library/Mobile Documents/iCloud~com~ruikq~decar/Documents/Configs/default-optimized.lcf"
 )
 SURGE_PROFILES = Path.home() / "Library/Application Support/Surge/Profiles"
-CORD_SURGE_PROFILE = SURGE_PROFILES / "CordCloud_Surge4.conf"
-
-
-def cord_sub_url(loon_url: str) -> str:
-    """CordCloud 对 Surge 的订阅地址参数与 Clash 不同（c5n8=4 vs b2m4=1）。
-    优先读本机 surge/.cord-sub-url（gitignore，最稳），其次 CordCloud Surge profile 的
-    MANAGED-CONFIG 头，都读不到才退回 Loon 里的地址（那是 Loon 口味，Cord 组会失效）。"""
-    if CORD_URL_FILE.exists():
-        url = CORD_URL_FILE.read_text(encoding="utf-8").strip()
-        if url.startswith("http"):
-            return url
-    if CORD_SURGE_PROFILE.exists():
-        for line in CORD_SURGE_PROFILE.read_text(encoding="utf-8").splitlines():
-            if line.startswith("#!MANAGED-CONFIG "):
-                parts = line.split()
-                if len(parts) >= 2 and parts[1].startswith("http"):
-                    return parts[1]
-    return loon_url
 
 OUT_NAME = "Surge_Optimized.conf"
 
@@ -62,8 +43,6 @@ FILTER_MAP = {
     "媒体节点": "RE_MEDIA",
     "上海电信转香港节点": "RE_SH2HK",
     "全球节点": "RE_ALL",
-    "HKT节点": "RE_HKT",
-    "HiNet节点": "RE_HINET",
 }
 
 
@@ -83,11 +62,8 @@ def parse_loon(path: Path) -> dict[str, str]:
             # 形如: 原始 = https://...,parser-enabled = true,...
             name, _, value = line.partition("=")
             url = value.strip().split(",")[0].strip()
-            if url.startswith("http"):
-                if "SUB_URL" not in out:
-                    out["SUB_URL"] = url
-                elif "CORD_LOON_URL" not in out:
-                    out["CORD_LOON_URL"] = url
+            if url.startswith("http") and "SUB_URL" not in out:
+                out["SUB_URL"] = url
         elif section == "Remote Filter":
             m = re.match(r"^(\S+)\s*=\s*NameRegex,\s*FilterKey\s*=\s*\"(.*)\"\s*$", line)
             if m and m.group(1) in FILTER_MAP:
@@ -152,9 +128,6 @@ def main() -> int:
 
     rendered = TEMPLATE.read_text(encoding="utf-8")
     rendered = rendered.replace("{{SUB_URL}}", provider_url(data["SUB_URL"]))
-    rendered = rendered.replace(
-        "{{CORD_SUB_URL}}", cord_sub_url(data.get("CORD_LOON_URL", ""))
-    )
     rendered = rendered.replace("{{CA_P12}}", data["CA_P12"])
     rendered = rendered.replace("{{CA_PASS}}", data["CA_PASS"])
     rendered = rendered.replace("{{HTTP_API_KEY}}", http_api_key())
