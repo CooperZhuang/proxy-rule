@@ -466,12 +466,36 @@ Loon 在实际使用中出现"单个 App 的连接风暴把隧道扩展烧到 12
 ### 生成与生效
 
 ```bash
-python3 surge/build.py            # 渲染 + 写入 ~/Library/Application Support/Surge/Profiles/
+python3 surge/build.py            # 渲染主用 eco + 应急 Cord 两份 profile 并校验
 surge-cli -r 127.0.0.1:6165 --password-stdin reload
 ```
 
 订阅地址、地区正则、MITM CA **都不在仓库里重复维护**，由 `build.py` 从 Loon 配置
 （`[Remote Proxy]` / `[Remote Filter]` / `[Mitm]`）读取后注入；渲染产物不入库。
+
+`build.py` 同时生成 `Surge_Optimized.conf`（只含 eco）和 `Surge_Optimized_Cord.conf`
+（只含 CordCloud）。两份模板相同，仅 `policy-path` 订阅地址和节点前缀不同；CordCloud
+地址只从本机 gitignore 的 `surge/.cord-sub-url` 读取，主用 profile 完全不声明 CordCloud。
+
+```bash
+proxy-mode status   # 当前 profile
+proxy-mode cord     # 整机切到 Cord 应急
+proxy-mode eco      # 切回 eco 主用
+```
+
+`surge/proxy_mode.py` 链接到 `~/.local/bin/proxy-mode`；切换整个 profile，不是某个策略组。
+
+其它端（2026-12-23）：
+
+| 端 | 日常 eco | 应急 Cord |
+|---|---|---|
+| PC Clash Verge | `Clash_iKeLee_merged` | 本地 profile `Cord 应急` |
+| Mac Clash Verge | `default` | 本地 profile `Cord 应急` |
+| Loon（Mac / iPhone iCloud） | `default-optimized.lcf` | `default-optimized-cord.lcf` |
+| Android Clash Meta | `EcoMain` | `CordEmergency` |
+
+主用与应急是各自独立的整份配置，只启用一个节点源，不放进同一个 `url-test` / `failover` 组；
+应急配置里保留同一套规则与分组，只有 provider 指向 CordCloud。
 
 ### 与 Loon 配置的关键差异
 

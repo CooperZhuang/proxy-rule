@@ -2,11 +2,12 @@
 """从 Loon 配置生成 Surge profile。
 
 用法:
-    python3 surge/build.py            # 生成到 Surge Profiles 目录并校验
+    python3 surge/build.py            # 生成主用/应急两份 profile 到 Surge Profiles 目录并校验
     python3 surge/build.py --dry-run  # 只渲染到 surge/out/，不碰 Surge
 
 单一数据源: Loon 配置里的 [Remote Proxy]（订阅地址）、[Remote Filter]（地区正则）、
-[Mitm]（CA 证书）。节点、正则、CA 都不在仓库里重复维护。
+[Mitm]（CA 证书）。节点、正则、CA 都不在仓库里重复维护。主用只含 eco 订阅；
+CordCloud 订阅地址从 surge/.cord-sub-url 读取，只用于生成独立的 Cord 应急 profile。
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ TEMPLATE = REPO / "surge" / "profile.template.conf"
 RULESETS_DOMAIN_INC = REPO / "surge" / "rulesets.domain.inc"
 RULESETS_IP_INC = REPO / "surge" / "rulesets.ip.inc"
 KEY_FILE = REPO / "surge" / ".http-api-key"
+CORD_URL_FILE = REPO / "surge" / ".cord-sub-url"
 
 LOON_CFG = Path.home() / (
     "Library/Mobile Documents/iCloud~com~ruikq~decar/Documents/Configs/default-optimized.lcf"
@@ -29,6 +31,7 @@ LOON_CFG = Path.home() / (
 SURGE_PROFILES = Path.home() / "Library/Application Support/Surge/Profiles"
 
 OUT_NAME = "Surge_Optimized.conf"
+CORD_OUT_NAME = "Surge_Optimized_Cord.conf"
 
 # Loon 过滤器名 -> 模板占位符
 FILTER_MAP = {
@@ -112,22 +115,10 @@ def http_api_key() -> str:
     return key
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
-
-    if not LOON_CFG.exists():
-        print(f"找不到 Loon 配置: {LOON_CFG}", file=sys.stderr)
-        return 1
-    data = parse_loon(LOON_CFG)
-    missing = [k for k in ("SUB_URL", "CA_P12", "CA_PASS", *FILTER_MAP.values()) if k not in data]
-    if missing:
-        print(f"Loon 配置里缺少: {', '.join(missing)}", file=sys.stderr)
-        return 1
-
+def render_profile(data: dict[str, str], sub_url: str, node_prefix: str) -> str:
     rendered = TEMPLATE.read_text(encoding="utf-8")
-    rendered = rendered.replace("{{SUB_URL}}", provider_url(data["SUB_URL"]))
+    rendered = rendered.replace("{{SUB_URL}}", sub_url)
+    rendered = rendered.replace("{{NODE_PREFIX}}", node_prefix)
     rendered = rendered.replace("{{CA_P12}}", data["CA_P12"])
     rendered = rendered.replace("{{CA_PASS}}", data["CA_PASS"])
     rendered = rendered.replace("{{HTTP_API_KEY}}", http_api_key())
@@ -140,27 +131,57 @@ def main() -> int:
     rendered = rendered.replace(
         "{{RULESETS_IP}}", RULESETS_IP_INC.read_text(encoding="utf-8").strip()
     )
+    # 主用和应急保持完全相同的组结构；专项组主用当前不用，备份也不启用。
+    rendered = strip_special(rendered)
+    return rendered
 
-    if "officehub.ecoglobal.vip" in data["SUB_URL"]:
-        rendered = strip_special(rendered)
 
-    if "{{" in rendered:
-        leftover = sorted(set(re.findall(r"\{\{(\w+)\}\}", rendered)))
-        print(f"还有未替换的占位符: {leftover}", file=sys.stderr)
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    if not LOON_CFG.exists():
+        print(f"找不到 Loon 配置: {LOON_CFG}", file=sys.stderr)
         return 1
+    data = parse_loon(LOON_CFG)
+    missing = [k for k in ("CA_P12", "CA_PASS", *FILTER_MAP.values()) if k not in data]
+    if "SUB_URL" not in data:
+        missing.append("SUB_URL")
+    if missing:
+        print(f"Loon 配置里缺少: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    if not CORD_URL_FILE.exists():
+        print(f"缺少 CordCloud Surge 订阅地址: {CORD_URL_FILE}", file=sys.stderr)
+        return 1
+    cord_url = CORD_URL_FILE.read_text(encoding="utf-8").strip()
+    if not cord_url.startswith("http"):
+        print(f"CordCloud 订阅地址无效: {CORD_URL_FILE}", file=sys.stderr)
+        return 1
+
+    profiles = {
+        OUT_NAME: render_profile(data, provider_url(data["SUB_URL"]), "eco-"),
+        CORD_OUT_NAME: render_profile(data, cord_url, "cord-"),
+    }
+
+    for name, rendered in profiles.items():
+        if "{{" in rendered:
+            leftover = sorted(set(re.findall(r"\{\{(\w+)\}\}", rendered)))
+            print(f"{name} 还有未替换的占位符: {leftover}", file=sys.stderr)
+            return 1
 
     out_dir = REPO / "surge" / "out" if args.dry_run else SURGE_PROFILES
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / OUT_NAME
-    out.write_text(rendered, encoding="utf-8")
-    print(f"已写入 {out}  ({len(rendered)} 字节)")
-
     cli = "/opt/homebrew/bin/surge-cli"
-    if Path(cli).exists():
-        res = subprocess.run([cli, "-c", str(out)], capture_output=True, text=True)
-        print("校验:", (res.stdout + res.stderr).strip() or f"exit={res.returncode}")
-        if res.returncode != 0:
-            return 1
+    for name, rendered in profiles.items():
+        out = out_dir / name
+        out.write_text(rendered, encoding="utf-8")
+        print(f"已写入 {out}  ({len(rendered)} 字节)")
+        if Path(cli).exists():
+            res = subprocess.run([cli, "-c", str(out)], capture_output=True, text=True)
+            print(f"{name} 校验:", (res.stdout + res.stderr).strip() or f"exit={res.returncode}")
+            if res.returncode != 0:
+                return 1
     return 0
 
 

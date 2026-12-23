@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""检查模板渲染结果与现网 Surge profile 是否一致（防手改现网后无痕漂移）。
+"""检查模板渲染结果与现网 Surge 主用/应急 profile 是否一致（防手改现网后无痕漂移）。
 
 模板 -> surge/build.py --dry-run -> surge/out/Surge_Optimized.conf 是唯一真相；
-现网 ~/Library/Application Support/Surge/Profiles/Surge_Optimized.conf 必须与它逐段一致。
+现网 Surge_Optimized.conf（eco 主用）和 Surge_Optimized_Cord.conf（Cord 备用）都必须与渲染结果一致。
 
 用法:
     python3 surge/check_drift.py                 # 只检查，漂移则 exit 1
@@ -30,8 +30,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 BUILD = REPO / "surge" / "build.py"
-OUT = REPO / "surge" / "out" / "Surge_Optimized.conf"
-LIVE = Path.home() / "Library/Application Support/Surge/Profiles/Surge_Optimized.conf"
+OUT_DIR = REPO / "surge" / "out"
+LIVE_DIR = Path.home() / "Library/Application Support/Surge/Profiles"
+PROFILE_NAMES = ("Surge_Optimized.conf", "Surge_Optimized_Cord.conf")
+LIVE = LIVE_DIR / PROFILE_NAMES[0]
 LOON_CFG = Path.home() / (
     "Library/Mobile Documents/iCloud~com~ruikq~decar/Documents/Configs/default-optimized.lcf"
 )
@@ -137,13 +139,20 @@ def main() -> int:
         if args.notify:
             notify("[Surge] 渲染失败", detail[:180], "timeSensitive")
         return 1
-    if not OUT.exists():
-        print(f"渲染产物缺失: {OUT}", file=sys.stderr)
-        return 1
-
-    drift = diff(sections(OUT), sections(LIVE))
+    drift: list[str] = []
+    for name in PROFILE_NAMES:
+        out = OUT_DIR / name
+        live = LIVE_DIR / name
+        if not out.exists():
+            print(f"渲染产物缺失: {out}", file=sys.stderr)
+            return 1
+        if not live.exists():
+            drift.append(f"[{name}] 现网 profile 缺失")
+            continue
+        for line in diff(sections(out), sections(live)):
+            drift.append(f"[{name}] {line}")
     if not drift:
-        print(f"{stamp()} 一致：现网 profile 与模板渲染结果相同（未改动）")
+        print(f"{stamp()} 一致：{len(PROFILE_NAMES)} 份现网 profile 与模板渲染结果相同（未改动）")
         return 0
 
     keys = {(line.split("] ", 1)[0], line.split(": ", 1)[-1].split(" = ")[0] if " = " in line else line.split(": ", 1)[-1]) for line in drift}
@@ -175,11 +184,12 @@ def main() -> int:
                 notify("[Surge] profile 已重写但 reload 失败", detail, "timeSensitive")
             return 1
 
-    if diff(sections(OUT), sections(LIVE)):
-        print(f"{stamp()} 修复后仍有漂移，请人工检查", file=sys.stderr)
-        return 1
+    for name in PROFILE_NAMES:
+        if not (LIVE_DIR / name).exists() or diff(sections(OUT_DIR / name), sections(LIVE_DIR / name)):
+            print(f"{stamp()} 修复后仍有漂移: {name}", file=sys.stderr)
+            return 1
 
-    print(f"{stamp()} 已修复：现网 profile 按模板重写并 reload")
+    print(f"{stamp()} 已修复：{len(PROFILE_NAMES)} 份现网 profile 按模板重写并 reload")
     if args.notify:
         head = drift[0][:160] + ("…" if len(drift) > 1 else "")
         notify("[Surge] profile 漂移已自动修复", f"{len(drift)} 处，已按模板重写并 reload：{head}", "active")
