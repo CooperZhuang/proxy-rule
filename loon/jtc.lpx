@@ -1,0 +1,23 @@
+#!name = 捷停车签到
+#!desc = 捷停车微信小程序每日签到、浏览找优惠与浏览车位优选，支持多账号
+#!author = CooperZhuang
+#!homepage = https://github.com/CooperZhuang/proxy-rule
+#!date = 2026-12-25
+#!tag = 签到
+#!loon_version = 3.5.1(983)
+
+[Argument]
+capture = switch,true,type=boolean,tag=抓包登录态,desc=用微信打开捷停车小程序自动保存登录态；抓完可关闭
+doBrowse = switch,true,type=boolean,tag=浏览任务,desc=浏览找优惠和浏览车位优选
+videoMax = input,0,type=number,tag=看视频次数,desc=0为关闭；有封号风险
+enableReport = switch,true,type=boolean,tag=埋点上报,desc=浏览任务依赖埋点上报
+notify = switch,true,type=boolean,tag=结束通知,desc=结束时发送 Loon 通知
+debugTasks = switch,false,type=boolean,tag=任务明细日志,desc=打印任务列表与坐标
+cron = input,"32 8 * * *",type=string,tag=每日执行时间,desc=签到任务的 cron 表达式
+
+[Script]
+cron ${cron} then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225a", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with timeout=300, tag="捷停车签到"
+response if ${url} ~= /^https?:\/\/www\.jslife\.com\.cn\/wxhttp\// then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225a", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with enable=${capture}, requires_body=true, timeout=20, tag="捷停车抓登录态"
+
+[MITM]
+hostname = www.jslife.com.cn
