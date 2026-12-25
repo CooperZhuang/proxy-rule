@@ -209,6 +209,7 @@ function md5(str) {
 
 // ───────────────────────── 平台适配（QX / Loon / Surge） ─────────────────────────
 const IS_QX = (typeof $task !== "undefined");
+const IS_LOON = (typeof $loon !== "undefined");
 
 function storeRead(key) {
   try { return IS_QX ? ($prefs.valueForKey(key) || "") : ($persistentStore.read(key) || ""); }
@@ -240,8 +241,13 @@ async function httpRequest(method, url, headers, bodyObj) {
     return { status: status, headers: (r && r.headers) || {}, body: body };
   }
   return new Promise(function (resolve, reject) {
-    req.timeout = 20;
-    req["auto-cookie"] = false;
+    if (IS_LOON) {
+      // Loon 的 $httpClient.timeout 单位是毫秒；Surge 是秒
+      req.timeout = 20000;
+    } else {
+      req.timeout = 20;
+      req["auto-cookie"] = false;
+    }
     const cb = function (error, response, data) {
       if (error) return reject(new Error(String(error)));
       const status = (response && (response.status || response.statusCode)) || 0;
@@ -1167,6 +1173,11 @@ async function getCookie() {
       }
       return;
     }
+    // 小程序未登录时也会下发临时 token（无 userId），不能当作账号保存
+    if (!hit.userId) {
+      log("[捷停车抓包] 忽略无 userId 的临时 token: " + url.slice(0, 120));
+      return;
+    }
     const info = {
       token: hit.token,
       userId: hit.userId,
@@ -1179,7 +1190,7 @@ async function getCookie() {
       const oldRaw = storeRead(STORE_TOKEN);
       const old = oldRaw ? JSON.parse(oldRaw) : [];
       if (Array.isArray(old)) {
-        list = old.filter(function (x) { return x && typeof x === "object" && x.token; });
+        list = old.filter(function (x) { return x && typeof x === "object" && x.token && x.userId; });
       }
     } catch (e) { list = []; }
     let idx = -1;
