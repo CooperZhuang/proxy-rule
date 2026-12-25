@@ -16,8 +16,8 @@ debugTasks = switch,false,type=boolean,tag=任务明细日志,desc=打印任务�
 cron = input,"32 8 * * *",type=string,tag=每日执行时间,desc=签到任务的 cron 表达式
 
 [Script]
-cron ${cron} then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225b", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with timeout=300, tag="捷停车签到"
-response if ${url} ~= /^https?:\/\/www\.jslife\.com\.cn\/wxhttp\// then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225b", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with enable=${capture}, requires_body=true, timeout=20, tag="捷停车抓登录态"
+cron ${cron} then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225c", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with timeout=300, tag="捷停车签到"
+response if ${url} ~= /^https?:\/\/www\.jslife\.com\.cn\/wxhttp\// then script("https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.js?v=20261225c", {${capture}, ${doBrowse}, ${videoMax}, ${enableReport}, ${notify}, ${debugTasks}}) with enable=${capture}, requires_body=true, timeout=20, tag="捷停车抓登录态"
 
 [MITM]
 hostname = www.jslife.com.cn

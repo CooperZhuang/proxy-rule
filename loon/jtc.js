@@ -1238,10 +1238,13 @@ const IS_CAPTURE = typeof $response !== "undefined" && $response !== null;
     // 定时任务触发
     await main();
   }
-})()
+  })()
   .catch((e) => {
     console.log("[捷停车] 脚本异常: " + ((e && e.stack) || e));
   })
   .finally(() => {
-    if (typeof $done === "function") $done(IS_CAPTURE ? {} : undefined);
+    if (typeof $done === "function") {
+      if (IS_CAPTURE) $done({});
+      else $done();
+    }
   });
