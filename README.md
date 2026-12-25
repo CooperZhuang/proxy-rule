@@ -428,6 +428,31 @@ Loon 脚本仍未启用：Loon 无 CLI/配置校验，且运行时与 Surge 的 
 - 实测：`result:0`，脚本日志 `[AI体检] 使用组名 AI` → 四组探测 → `切换 ... -> 日本节点`。
 - 实测（Loon TUN 直连，不经 Surge）：youtube 200、chatgpt 200、GitHub release 5.0 MB/s、百度/QQ/B站 200（python 报证书错是因为插件对 baidu 开了 MITM，浏览器正常）。
 
+### 捷停车签到插件（2026-12-25）
+
+`loon/jtc.lpx` + `loon/jtc.js`：用微信打开一次「捷停车」小程序自动保存登录态，之后按 cron 自动执行每日签到、浏览找优惠、浏览车位优选。
+
+安装地址：`https://raw.githubusercontent.com/CooperZhuang/proxy-rule/main/loon/jtc.lpx`（Loon 3.5.1(983) 及以上，需开启 MITM）。
+
+| 参数 | 默认 | 说明 |
+|---|---:|---|
+| `capture` | `true` | 抓包保存/刷新登录态；抓完后可关闭 |
+| `doBrowse` | `true` | 浏览找优惠 + 浏览车位优选 |
+| `videoMax` | `0` | 看视频次数，0 关闭；有封号风险 |
+| `enableReport` | `true` | 埋点上报；浏览任务依赖它 |
+| `notify` | `true` | 结束发送 Loon 通知 |
+| `debugTasks` | `false` | 打印任务明细与坐标 |
+| `cron` | `32 8 * * *` | 每日执行时间 |
+
+Loon 适配要点（与 Surge 不同）：
+
+- `$httpClient.timeout` 单位是**毫秒**（Surge 的 `$httpClient` 是秒）；脚本按 `$loon` 是否存在区分。
+- 结束调用无参 `$done()`；`$done(undefined)` 在 Loon 3.5.5 会抛 `TypeError: undefined is not an object`。
+- Loon 按 URL 的 md5 缓存脚本；更新 `jtc.js` 后要同步把 `jtc.lpx` 里两处 `?v=` 版本号加一（或换 URL）。
+- 未登录时 `get_openid_by_code` 也会返无 `userId` 的临时 token，脚本只保存带 `userId` 的登录态。
+
+实测（2026-12-25，iPhone Loon 3.5.5(1037)）：积分 62 → 122，「浏览找优惠」+10、「浏览车位优选」+50 均变为 `DOWN`，看视频保持关闭；复跑 9.7s，汇总「共1个账号, 成功1个, 失败0个」。
+
 ### AI 组设计（2026-11-02 修正）
 
 - **AI 组用 `url-test`，探测 URL 就是 Gemini 页面**：
